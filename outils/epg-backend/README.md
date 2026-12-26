@@ -56,6 +56,9 @@ Ces neuf champs sont toujours présents. Pour un match reconnu, `poster` est l'a
 
 - `sources.json` : guides, priorités, fenêtre, taille maximale, minimum de chaînes. Nouvelle source = une ligne avec
   `id`, `name`, `priority` et `urls` (adresses essayées dans l'ordre ; XML, gzip, xz ou zip). `"enabled": false` la coupe.
+  49 guides d'autres pays sont prêts mais coupés, en attendant l'accord pour les republier. Essai du 26/12/2026 avec tous :
+  13 311 chaînes, 1,34 million de programmes, 280 Mo, `index.json` de 3,2 Mo, 2 min 30 sans le sport, 1,4 Go de mémoire
+  (Cloudflare Pages gratuit : 20 000 fichiers au plus).
 - `sports.json` : compétitions suivies et noms français des équipes.
 - `themes.json` : mots des genres. À garder identiques à `CategoryWords.kt`.
 
