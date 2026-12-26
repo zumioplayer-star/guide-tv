@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "id": "xmltvfr",
+      "name": "XML TV Fr",
+      "priority": 1,
+      "urls": ["https://xmltvfr.fr/xmltv/xmltv_fr.xml.gz"]
+    },
+    {
+      "id": "epgshare-fr",
+      "name": "epgshare01 (France)",
+      "priority": 2,
+      "urls": ["https://epgshare01.online/epgshare01/epg_ripper_FR1.xml.gz"]
+    },
+    {
+      "id": "epgshare-be",
+      "name": "epgshare01 (Belgique)",
+      "priority": 2,
+      "urls": ["https://epgshare01.online/epgshare01/epg_ripper_BE2.xml.gz"]
+    },
+    {
+      "id": "epgshare-ch",
+      "name": "epgshare01 (Suisse)",
+      "priority": 2,
+      "urls": ["https://epgshare01.online/epgshare01/epg_ripper_CH1.xml.gz"]
+    }
+  ],
+  "languages": ["fr"],
+  "window": {"past_hours": 24, "future_hours": 72},
+  "featured": {"hours": 24, "max_items": 300, "max_items_sport": 1500},
+  "channel_file": {"max_bytes": 30720},
+  "min_channels": 50,
+  "channel_categories_url": "https://iptv-org.github.io/api/channels.json"
+}

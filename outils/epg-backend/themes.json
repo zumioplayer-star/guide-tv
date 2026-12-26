@@ -1,0 +1,21 @@
+{
+  "_doc": "Mots des genres, repris de CategoryWords.kt (11 langues). « mot* » = début de mot ; plusieurs mots = suite dans cet ordre. L'ordre des thèmes compte : le premier reconnu gagne.",
+  "adult": "adulte, adultes, érotique*, xxx, adult, adults, porn*, erotic*, hentai, nsfw, playboy, adulto, adultos, erótico*, erótica*, adulti, erotico, erotici, erotica, erotiche, erwachsen*, erotik*, volwassen*, erotiek, erotisch*, dla dorosłych, dorosł*, erotyk*, erotycz*, для взрослых, взросл*, эрот*, للكبار, اباحي*, yetişkin*",
+  "not_adult": "adult swim, young adult*, jeune* adulte*, giovani adulti, adultos mayores, adultos jóvenes, jovens adultos",
+  "themes": [
+    {"file": "films", "words": "ciné, cine, cinéma*, film*, téléfilm*, movie*, box office, science fiction, sci fi, scifi, cinema*, película*, filme*, kino*, spielfilm*, кино*, фильм*, افلام, فيلم, sinema*"},
+    {"file": "series", "words": "serie*, séries, serial*, feuilleton*, sitcom*, telenovel*, novela*, dizi*, сериал*, مسلسل*"},
+    {"file": "sport", "words": "sport*, foot, football, rugby, tennis, golf, basket*, nba, nfl, nhl, mlb, ufc, mma, wwe, boxe, boxing, f1, formule*, cyclisme, handball, athlétisme, match, dazn, bein, ppv, ligue*, serie a, serie b, liga*, laliga*, premier league, bundesliga, eredivisie, champions league, deport*, fútbol, esporte*, futebol, calcio, sportiv*, fußball, voetbal, piłka, спорт*, футбол, رياضه, رياضي*, كره القدم, spor"},
+    {"file": "info", "words": "info, infos, information*, actualité*, journal, météo, news, weather, politique, débat*, noticia*, informativo*, notícias, notizie, telegiornale, nachricht*, nieuws, wiadomości, informacje, новост*, اخبار, خبر*, haber*"},
+    {"file": "jeunesse", "words": "jeunesse, enfant*, dessin* anime*, animation*, junior*, tout-petits, kid, kids, kidz, child*, cartoon*, toons, family, families, youth, baby, preschool, animated, infantil*, niño*, niña*, dibujo* animado*, animación, familia, familiar*, criança*, desenho* animado*, animação, animações, família, bambin*, ragazz*, cartoni*, cartone animato, animazione, famiglia, kinder*, kika, zeichentrick*, familie*, kinderen, jeugd*, tekenfilm*, gezin*, dzieci*, dziecię*, bajk*, rodzin*, детск*, детям, дети, мульт*, семейн*, اطفال, طفل, كرتون, رسوم متحركه, عائلي*, çocuk*, çizgi*"},
+    {"file": "documentaires", "words": "docu*, découverte*, histoire, nature*, science*, animaux, animal*, voyage*, reportage*, cuisine, documentary, history, travel, documental*, documentário*, documentari*, animales, animali, natura, dokument*, doku*, tiere*, dieren, natuur, zwierzę*, przyrod*, документ*, животн*, познават*, وثائقي*, حيوانات, belgesel*, hayvan*, doğa"},
+    {"file": "divertissement", "words": "divertissement*, variété*, jeu, jeux, téléréalité, télé réalité, humour, spectacle*, talk, talk show, magazine*, show, shows, adult swim, entertainment, reality, game show, quiz, comedy, entretenimiento, entretenimento, intrattenimento, unterhaltung, amusement, vermaak, rozrywk*, развлек*, юмор*, منوعات, ترفيه*, eğlence*, musi*, muzi*, muzyk*, concert*, clip*, музык*, موسيقي, اغاني, müzik*"}
+  ],
+  "channel_categories": {
+    "sports": "sport",
+    "news": "info", "weather": "info", "business": "info", "legislative": "info",
+    "kids": "jeunesse", "animation": "jeunesse",
+    "documentary": "documentaires", "education": "documentaires", "science": "documentaires", "travel": "documentaires", "outdoor": "documentaires",
+    "music": "divertissement", "comedy": "divertissement"
+  }
+}

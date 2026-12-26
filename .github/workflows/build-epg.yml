@@ -1,0 +1,61 @@
+# Guide TV centralisé : génère les fichiers JSON et les publie sur GitHub Pages (et Cloudflare Pages si configuré).
+# Mode d'emploi : outils/epg-backend/README.md
+name: Guide TV
+
+on:
+  schedule:
+    - cron: "17 */6 * * *" # toutes les 6 heures ; pas à l'heure pile, où GitHub est chargé
+  workflow_dispatch: # bouton « Run workflow »
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: guide-tv
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_PROJECT: ${{ vars.CLOUDFLARE_PROJECT }}
+    defaults:
+      run:
+        working-directory: outils/epg-backend
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Tests
+        run: python -m unittest discover -s tests
+      - name: Génération
+        env:
+          THESPORTSDB_KEY: ${{ secrets.THESPORTSDB_KEY }} # facultatif : clé publique sinon
+        run: python build.py --out dist
+      - name: Cloudflare Pages
+        if: env.CLOUDFLARE_PROJECT != ''
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy outils/epg-backend/dist --project-name=${{ vars.CLOUDFLARE_PROJECT }} --branch=main
+      - name: Fichiers pour GitHub Pages
+        if: vars.GITHUB_PAGES != 'non'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: outils/epg-backend/dist
+
+  deploy:
+    needs: build
+    if: vars.GITHUB_PAGES != 'non'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4
