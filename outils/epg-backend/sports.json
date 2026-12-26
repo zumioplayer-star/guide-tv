@@ -2,7 +2,7 @@
   "_doc": "Compétitions suivies (numéros TheSportsDB) et noms français des équipes. « keywords » : la compétition telle qu'elle est écrite dans les guides. « individual » : pas d'équipes, la compétition et l'horaire suffisent (bannière seule).",
   "api": "https://www.thesportsdb.com/api/v1/json",
   "public_key": "123",
-  "delay_seconds": 2.1,
+  "delay_seconds": 3,
   "day_limit": 3,
   "tolerance_minutes": 15,
   "badge_suffix": "/small",

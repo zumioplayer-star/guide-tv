@@ -47,7 +47,7 @@ def download(url: str, tries: int = 3, timeout: int = 60, wait: float = 5) -> st
                 break
             if attempt + 1 < tries:
                 # 429 : trop de demandes, le service veut une vraie pause
-                time.sleep(30 if getattr(e, "code", 0) == 429 else wait * (attempt + 1))
+                time.sleep(60 if getattr(e, "code", 0) == 429 else wait * (attempt + 1))
     raise OSError(f"{url} : {last}") from last
 
 
