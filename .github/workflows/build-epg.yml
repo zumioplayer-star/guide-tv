@@ -33,8 +33,6 @@ jobs:
       - name: Tests
         run: python -m unittest discover -s tests
       - name: Génération
-        env:
-          THESPORTSDB_KEY: ${{ secrets.THESPORTSDB_KEY }} # facultatif : clé publique sinon
         run: python build.py --out dist
       - name: Cloudflare Pages
         if: env.CLOUDFLARE_PROJECT != ''

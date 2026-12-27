@@ -76,7 +76,7 @@
   ],
   "languages": ["fr"],
   "window": {"past_hours": 24, "future_hours": 72},
-  "featured": {"hours": 24, "max_items": 300, "max_items_sport": 1500},
+  "featured": {"hours": 24, "max_items": 300},
   "channel_file": {"max_bytes": 30720},
   "min_channels": 50,
   "channel_categories_url": "https://iptv-org.github.io/api/channels.json"

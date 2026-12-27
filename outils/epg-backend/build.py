@@ -7,7 +7,6 @@ import sys
 import time
 from pathlib import Path
 
-from epg import sports
 from epg.fetch import download, fetch_bytes, log, open_guide
 from epg.merge import candidates, merge
 from epg.output import write_all
@@ -60,12 +59,10 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--sources", default=HERE / "sources.json", help="liste des guides (défaut : sources.json)")
     ap.add_argument("--out", default=HERE / "dist", help="dossier généré (défaut : dist)")
-    ap.add_argument("--no-sport", action="store_true", help="sans TheSportsDB (essai rapide)")
     ap.add_argument("--now", type=int, default=None, help="heure de référence, en secondes Unix (tests)")
     args = ap.parse_args(argv)
 
     config = load(args.sources)
-    sport_config = load(HERE / "sports.json")
     now = args.now or int(time.time())
     window = (now - config["window"]["past_hours"] * 3600, now + config["window"]["future_hours"] * 3600)
 
@@ -88,14 +85,7 @@ def main(argv=None) -> int:
         for p in ch.programmes:
             p.theme = themes.of_programme(p, ch.ids)
 
-    sport = {"events": 0, "matched": 0, "source": "TheSportsDB"}
-    if not args.no_sport:
-        log("Sport")
-        events, errors = sports.load_events(sport_config, now, os.environ.get("THESPORTSDB_KEY") or None)
-        sport.update(events=len(events), errors=errors, matched=sports.enrich(channels, sports.Matcher(events, sport_config)))
-        log(f"  {len(events)} matchs, {sport['matched']} programmes habillés")
-
-    stats = write_all(str(args.out), channels, now, config, report, sport)
+    stats = write_all(str(args.out), channels, now, config, report)
     log(f"Écrit : {stats['channels']} chaînes, {stats['programmes']} programmes, fichier de chaîne "
         f"{stats['channel_bytes']['average'] / 1024:.0f} ko en moyenne ({stats['channel_bytes']['max'] / 1024:.0f} ko au plus) ; "
         + ", ".join(f"{k} {v}" for k, v in stats["featured"].items()))

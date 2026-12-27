@@ -16,7 +16,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import build  # noqa: E402
-from epg import sports  # noqa: E402
 from epg.fetch import open_guide  # noqa: E402
 from epg.merge import candidates, merge  # noqa: E402
 from epg.output import channel_json, featured  # noqa: E402
@@ -27,7 +26,6 @@ from epg.xmltv import Channel, Programme, parse_time, read, tidy  # noqa: E402
 NOW = calendar.timegm((2026, 12, 25, 18, 0, 0))
 WINDOW = (NOW - 24 * 3600, NOW + 72 * 3600)
 H = 3600
-SPORT = build.load(build.HERE / "sports.json")
 THEMES = build.load(build.HERE / "themes.json")
 
 
@@ -179,97 +177,8 @@ class ThemesTest(unittest.TestCase):
         self.assertEqual(set(THEME_FILES), {t["file"] for t in THEMES["themes"]})
 
 
-def event(home, away, league="4334", at=NOW + 3 * H, **more):
-    return {"idLeague": league, "strTimestamp": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(at)), "strHomeTeam": home, "strAwayTeam": away,
-            "strHomeTeamBadge": f"https://img.test/{home}.png".replace(" ", ""), "strAwayTeamBadge": f"https://img.test/{away}.png".replace(" ", ""),
-            "strThumb": "https://img.test/affiche.jpg", **more}
-
-
-class Sport(unittest.TestCase):
-    def matcher(self, *raws):
-        leagues = {l["id"]: l for l in SPORT["leagues"]}
-        return sports.Matcher([sports.parse_event(r, leagues[r["idLeague"]], SPORT) for r in raws], SPORT)
-
-    def find(self, m, title, subtitle=None, desc=None, at=NOW + 3 * H, cats=("Football",)):
-        return m.find(Programme(at, at + 2 * H, title, subtitle, desc, categories=cats))
-
-    def test_both_teams(self):
-        m = self.matcher(event("Paris SG", "Marseille"), event("Lyon", "Monaco"))
-        for title, sub, desc in (("Football : PSG / Marseille", None, None), ("Football", "Marseille - Paris-SG", None),
-                                 ("Ligue 1", None, "Paris Saint-Germain / OM. 17e journée."), ("OLYMPIQUE DE MARSEILLE vs PARIS SG", None, None)):
-            e = self.find(m, title, sub, desc)
-            self.assertIsNotNone(e, title)
-            self.assertEqual("https://img.test/ParisSG.png/small", e.home_badge)
-        self.assertEqual("https://img.test/Lyon.png/small", self.find(m, "Lyon / Monaco").home_badge)
-
-    def test_accents_and_french_names(self):
-        m = self.matcher(event("Barcelona", "Atletico Madrid", "4335"), event("Napoli", "Inter Milan", "4332"))
-        self.assertIsNotNone(self.find(m, "FC Barcelone / Atlético de Madrid"))
-        self.assertIsNotNone(self.find(m, "Naples - Inter"))
-
-    def test_fifteen_minutes(self):
-        m = self.matcher(event("Paris SG", "Marseille"))
-        self.assertIsNotNone(self.find(m, "PSG / OM", at=NOW + 3 * H - 15 * 60))
-        self.assertIsNone(self.find(m, "PSG / OM", at=NOW + 3 * H - 16 * 60))
-        self.assertIsNone(self.find(m, "PSG / OM", at=NOW + 3 * H + 16 * 60))
-
-    def test_never_wrong_badges(self):
-        m = self.matcher(event("Paris SG", "Marseille"), event("Real Madrid", "Barcelona", "4335"))
-        self.assertIsNone(self.find(m, "Ligue 1 : PSG / Nantes"))
-        self.assertIsNone(self.find(m, "Ligue 1", "Multiplex"))
-        self.assertIsNone(self.find(m, "Ligue 1 : Paris FC"))       # « Paris » seul : deux clubs possibles
-        self.assertIsNone(self.find(m, "Liga : Real Sociedad"))
-        self.assertIsNone(self.find(m, "Comme à la maison", desc="Un magazine tourné à Marseille."))
-        self.assertIsNotNone(self.find(m, "Ligue 1 : Olympique de Marseille"))
-
-    def test_individual_sports_get_the_banner_only(self):
-        m = self.matcher(event("", "", "4370"))
-        e = self.find(m, "Formule 1 : Grand Prix de Monaco", cats=("F1",))
-        self.assertEqual((None, None, "https://img.test/affiche.jpg"), (e.home_badge, e.away_badge, e.banner))
-        self.assertIsNone(self.find(m, "MotoGP : Grand Prix de France", cats=("Moto",)))
-
-    def test_requests(self):
-        urls = []
-        def get(url, tries):
-            urls.append(url)
-            if "l=4334" in url and "2026-12-25" in url:
-                return json.dumps({"events": [event("Paris SG", "Marseille"), event("X", "Y", "9999")]}).encode()
-            if "l=4328" in url:
-                raise OSError("panne")
-            return b'{"events": null}'
-        with contextlib.redirect_stderr(io.StringIO()) as err:
-            events, errors = sports.load_events(SPORT, NOW, "cle-privee", get=get, sleep=lambda s: None)
-        self.assertEqual((1, 2, 2 * len(SPORT["leagues"])), (len(events), errors, len(urls)))
-        self.assertIn("/cle-privee/eventsday.php?d=2026-12-26&l=4546", urls[-1 - 2 * 3])
-        self.assertNotIn("cle-privee", err.getvalue())
-
-    def test_full_answer_is_completed_by_the_round(self):
-        day = [event(f"A{i}", f"B{i}", idEvent=str(i), intRound="17", strSeason="2026-2027") for i in range(3)]
-        rest = [event("Lens", "Lille", idEvent="9"), event("Nice", "Brest", idEvent="10", at=NOW + 80 * H)]
-        def get(url, tries):
-            if "eventsround.php?id=4334&r=17&s=2026-2027" in url:
-                return json.dumps({"events": day + rest}).encode()
-            return json.dumps({"events": day if "l=4334" in url and "2026-12-25" in url else None}).encode()
-        events, _ = sports.load_events(SPORT, NOW, get=get, sleep=lambda s: None)
-        self.assertEqual(4, len(events))  # ni doublon, ni match d'un autre jour
-
-    def test_paris_saint_germain_is_psg_and_not_paris_fc(self):
-        m = self.matcher(event("Paris Saint-Germain", "Lyon"))
-        self.assertIsNotNone(self.find(m, "PSG / OL"))
-        self.assertNotIn(" psg ", self.matcher(event("Paris FC", "Lyon")).events[0].home)
-
-    def test_service_down_stops_quickly(self):
-        calls = []
-        def get(url, tries):
-            calls.append(url)
-            raise OSError("panne")
-        with contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(([], 4), sports.load_events(SPORT, NOW, get=get, sleep=lambda s: None))
-        self.assertEqual(4, len(calls))
-
-
 class Output(unittest.TestCase):
-    FIELDS = ["channel_id", "channel_name", "title", "subtitle", "poster", "home_badge", "away_badge", "start", "stop"]
+    FIELDS = ["channel_id", "channel_name", "title", "subtitle", "poster", "start", "stop"]
 
     def run_build(self, d, sources, **config):
         base = build.load(build.HERE / "sources.json")
@@ -277,7 +186,7 @@ class Output(unittest.TestCase):
         path = Path(d) / "sources.json"
         path.write_text(json.dumps(base), encoding="utf-8")
         with contextlib.redirect_stderr(io.StringIO()) as err:
-            code = build.main(["--sources", str(path), "--out", f"{d}/dist", "--now", str(NOW), "--no-sport"])
+            code = build.main(["--sources", str(path), "--out", f"{d}/dist", "--now", str(NOW)])
         return code, err.getvalue()
 
     def file_source(self, d, name, data, priority=1):
@@ -329,10 +238,10 @@ class Output(unittest.TestCase):
         # Autre langue annoncée par le guide : dans la grille, jamais en avant
         b.programmes[1].language = "de"
         self.assertEqual(["Le Film"], [c["title"] for c in featured([a, b], "films", NOW, 24, 300, ["fr"])])
-        # Sport : toutes les chaînes ; affiche du match avant l'image générale du guide
-        s = lambda: Programme(NOW, NOW + H, "PSG / OM", image="https://img.test/ballon.jpg", banner="https://img.test/match.jpg", theme="sport")
-        cards = featured([ch("a", s()), ch("b", s())], "sport", NOW, 24, 300)
-        self.assertEqual(["https://img.test/match.jpg"] * 2, [c["poster"] for c in cards])
+        # Sport : même règle, sans les clips de moins de 15 min
+        s = lambda title, length: Programme(NOW, NOW + length, title, image="https://img.test/match.jpg", theme="sport")
+        cards = featured([ch("a", s("PSG / OM", H), s("Clip", 60)), ch("b", s("PSG / OM", H))], "sport", NOW, 24, 300)
+        self.assertEqual([("PSG / OM", "https://img.test/match.jpg")], [(c["title"], c["poster"]) for c in cards])
 
     def test_channel_file_keeps_every_programme(self):
         ps = [Programme(NOW + i * 60, NOW + (i + 1) * 60, "Titre " * 20, description="x " * 700) for i in range(500)]

@@ -35,9 +35,6 @@ class Programme:
     episode: Optional[int] = None
     language: str = ""
     theme: Optional[str] = None
-    banner: Optional[str] = None
-    home_badge: Optional[str] = None
-    away_badge: Optional[str] = None
 
 
 @dataclass

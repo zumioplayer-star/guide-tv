@@ -29,11 +29,6 @@ def words(text: str) -> list:
     return out
 
 
-def phrase(text: str) -> str:
-    """Mots entourés d'espaces, pour chercher un nom entier : « Paris-SG / OM » → « paris sg om » avec bords."""
-    return " " + " ".join(words(text)) + " "
-
-
 def name_key(name: str) -> str:
     """Clé d'un nom de chaîne : « FR: Télé Québec HD » = « Tele Quebec ». Jamais vide."""
     base = _PREFIX.sub("", name, count=1)

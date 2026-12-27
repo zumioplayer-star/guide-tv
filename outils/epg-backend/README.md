@@ -1,15 +1,14 @@
 # Guide TV centralisé
 
-Télécharge des guides XMLTV publics, garde la meilleure source de chaque chaîne, ajoute les affiches et écussons des
-matchs, puis écrit de petits fichiers JSON statiques. Les téléviseurs Samsung et LG et l'Apple TV n'ont plus de gros
-fichier XMLTV à lire. L'application Android garde son guide local (`live.db`) et ne lit que `featured/sport.json`.
+Télécharge des guides XMLTV publics, garde la meilleure source de chaque chaîne, puis écrit de petits
+fichiers JSON statiques. Les téléviseurs Samsung et LG et l'Apple TV n'ont plus de gros
+fichier XMLTV à lire. L'application Android garde son guide local (`live.db`) et ne lit pas ces fichiers.
 
 Python 3.10 ou plus, sans aucune bibliothèque à installer.
 
 ```
 python -m unittest discover -s tests     tests, sans réseau
 python build.py                          génère dist/
-python build.py --no-sport               plus rapide, sans TheSportsDB
 ```
 
 ## Fichiers générés
@@ -27,11 +26,11 @@ Toutes les heures sont en secondes Unix UTC. Dans les grilles et le catalogue, u
 `names` et `ids` sont les autres noms et identifiants connus : ils servent à relier une chaîne de playlist à sa grille.
 
 **channels/france2.fr.json** :
-`{"id","name","icon","source","generated","programmes":[{"start","stop","title","subtitle","description","image","category","theme","season","episode","home_badge","away_badge","banner"}]}`
+`{"id","name","icon","source","generated","programmes":[{"start","stop","title","subtitle","description","image","category","theme","season","episode"}]}`
 
 **featured/sport.json** :
-`{"theme","generated","from","to","items":[{"channel_id","channel_name","title","subtitle","poster","home_badge","away_badge","start","stop"}]}`
-Ces neuf champs sont toujours présents. Pour un match reconnu, `poster` est l'affiche du match, sinon l'image du guide.
+`{"theme","generated","from","to","items":[{"channel_id","channel_name","title","subtitle","poster","start","stop"}]}`
+Ces sept champs sont toujours présents ; `poster` est l'image du guide.
 
 ## Règles
 
@@ -44,8 +43,6 @@ Ces neuf champs sont toujours présents. Pour un match reconnu, `poster` est l'a
   chevauchement. Une fin absente devient le début du programme suivant.
 - **Thème** : le genre du programme, avec les mêmes mots que l'application (`themes.json`), sinon la spécialité de la
   chaîne (iptv-org). Un genre adulte n'est jamais mis en avant.
-- **Sport** : match à 15 minutes près et ses deux équipes citées ; ou une équipe et la compétition, si un seul match
-  convient. F1 et tennis : la compétition suffit, bannière sans écussons. Dans le doute, rien n'est ajouté.
 - **Taille** : si une grille dépasse 30 ko, ses résumés sont raccourcis, puis ses champs secondaires retirés (genre, image,
   sous-titre). Tous les programmes restent : une chaîne aux centaines de dessins animés courts peut dépasser 30 ko.
 - **Langue** : une émission annoncée dans une autre langue que `languages` reste dans la grille, mais pas dans `featured/`.
@@ -57,9 +54,8 @@ Ces neuf champs sont toujours présents. Pour un match reconnu, `poster` est l'a
 - `sources.json` : guides, priorités, fenêtre, taille maximale, minimum de chaînes. Nouvelle source = une ligne avec
   `id`, `name`, `priority` et `urls` (adresses essayées dans l'ordre ; XML, gzip, xz ou zip). `"enabled": false` la coupe.
   49 guides d'autres pays sont prêts mais coupés, en attendant l'accord pour les republier. Essai du 26/12/2026 avec tous :
-  13 311 chaînes, 1,34 million de programmes, 280 Mo, `index.json` de 3,2 Mo, 2 min 30 sans le sport, 1,4 Go de mémoire
+  13 311 chaînes, 1,34 million de programmes, 280 Mo, `index.json` de 3,2 Mo, 2 min 30, 1,4 Go de mémoire
   (Cloudflare Pages gratuit : 20 000 fichiers au plus).
-- `sports.json` : compétitions suivies et noms français des équipes.
 - `themes.json` : mots des genres. À garder identiques à `CategoryWords.kt`.
 
 ## Mise en ligne
@@ -78,12 +74,7 @@ le code de l'application reste privé.
 
 Puis donnez cette adresse à l'application.
 
-Clé TheSportsDB personnelle (facultative) : secret `THESPORTSDB_KEY`. Elle n'est jamais écrite dans le journal.
-
 ## À savoir
 
-- La clé publique de TheSportsDB ne renvoie que 3 matchs par compétition et par jour. Les championnats sont complétés par
-  leur journée entière ; en NBA, certains matchs peuvent rester sans écussons.
-- Avant la publication sur les stores, vérifiez les conditions de TheSportsDB (usage commercial, mention de la source) et
-  l'accord des guides pour la republication. GitHub Pages n'est pas prévu pour un service commercial.
+- Avant la publication sur les stores, vérifiez l'accord des guides pour la republication. GitHub Pages n'est pas prévu pour un service commercial.
 - GitHub peut suspendre un workflow programmé après 60 jours sans activité dans un dépôt public : un bouton le réactive.
