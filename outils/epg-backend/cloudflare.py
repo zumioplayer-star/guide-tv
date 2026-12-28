@@ -69,7 +69,7 @@ def ask(url: str) -> tuple:
 def problem(base: str, dist: Path) -> str | None:
     """Ce qui ne va pas, ou None."""
     channel = json.loads((dist / "index.json").read_bytes())["channels"][0]["id"]
-    for path in ("index.json", f"channels/{channel}.json", "featured/sport.json"):
+    for path in ("index.json", f"channels/{channel}.json", f"images/{channel}.json", "featured/sport.json"):
         code, headers, body = ask(f"{base}/{path}")
         if code != 200:
             return f"{path} : code {code}"

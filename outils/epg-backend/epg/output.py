@@ -1,4 +1,4 @@
-"""Écriture des fichiers JSON : index.json, channels/{id}.json et featured/{thème}.json."""
+"""Écriture des fichiers JSON : index.json, channels/{id}.json, images/{id}.json et featured/{thème}.json."""
 import json
 import os
 import shutil
@@ -10,7 +10,7 @@ from .xmltv import _cut
 HEADERS = "/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: public, max-age=1800\n"
 SPORT_MIN = 15 * 60  # plus court : clips et bandes-annonces des chaînes thématiques, jamais un match
 # Champs retirés un par un d'une grille encore trop lourde sans ses résumés
-LIGHT_ORDER = ("category", "image", "subtitle", "season", "episode")
+LIGHT_ORDER = ("subtitle", "season", "episode", "category", "image")
 
 
 def dumps(data) -> bytes:
@@ -46,6 +46,14 @@ def channel_json(ch, generated: int, max_bytes: int) -> bytes:
         if len(data) <= max_bytes:
             break
     return data
+
+
+def images_json(ch) -> bytes:
+    """Images et genres d'une chaîne, sans le reste : pour compléter un guide que l'appareil a déjà (4 fois plus léger)."""
+    return dumps({"id": ch.id, "programmes": [
+        {k: v for k, v in (("start", p.start), ("stop", p.stop), ("title", p.title), ("image", p.image),
+                           ("category", p.categories[0] if p.categories else None)) if v is not None}
+        for p in ch.programmes if p.image or p.categories]})
 
 
 def featured(channels: list, theme: str, now: int, hours: int, limit: int, languages=()) -> list:
@@ -84,6 +92,7 @@ def write_all(out: str, channels: list, now: int, config: dict, sources: list) -
     for ch in channels:
         size = _write(f"{tmp}/channels/{ch.id}.json", channel_json(ch, now, config["channel_file"]["max_bytes"]))
         sizes.append(size)
+        _write(f"{tmp}/images/{ch.id}.json", images_json(ch))
         index.append({
             "id": ch.id, "name": ch.name, "names": [n for n in ch.names if n != ch.name],
             "ids": [i for i in ch.ids if i != ch.id], "country": ch.country or None, "icon": ch.icon, "source": ch.source,

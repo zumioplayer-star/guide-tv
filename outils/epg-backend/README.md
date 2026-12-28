@@ -2,7 +2,8 @@
 
 Télécharge des guides XMLTV publics, garde la meilleure source de chaque chaîne, puis écrit de petits
 fichiers JSON statiques. Les téléviseurs Samsung et LG et l'Apple TV n'ont plus de gros
-fichier XMLTV à lire. L'application Android garde son guide local (`live.db`) et lit ces fichiers seulement pour les chaînes sans programme.
+fichier XMLTV à lire. L'application Android garde son guide local (`live.db`) et lit ces fichiers pour
+les chaînes sans programme, et `images/` pour les autres.
 
 Python 3.10 ou plus, sans aucune bibliothèque à installer.
 
@@ -16,7 +17,8 @@ python build.py                          génère dist/
 | Fichier | Contenu |
 |---|---|
 | `index.json` | date de génération, statistiques, état de chaque source, catalogue des chaînes |
-| `channels/{id}.json` | grille complète d'une chaîne, 30 ko au plus |
+| `channels/{id}.json` | grille complète d'une chaîne, 100 ko au plus (15 compressés) |
+| `images/{id}.json` | la même grille réduite aux images et aux genres, pour compléter un guide que l'appareil a déjà |
 | `featured/{thème}.json` | cartes d'« À la une » des 24 prochaines heures : `sport`, `info`, `jeunesse`, `divertissement`, `films`, `series`, `documentaires` |
 
 Toutes les heures sont en secondes Unix UTC. Dans les grilles et le catalogue, un champ inconnu est absent ou `null`.
@@ -43,8 +45,9 @@ Ces sept champs sont toujours présents ; `poster` est l'image du guide.
   chevauchement. Une fin absente devient le début du programme suivant.
 - **Thème** : le genre du programme, avec les mêmes mots que l'application (`themes.json`), sinon la spécialité de la
   chaîne (iptv-org). Un genre adulte n'est jamais mis en avant.
-- **Taille** : si une grille dépasse 30 ko, ses résumés sont raccourcis, puis ses champs secondaires retirés (genre, image,
-  sous-titre). Tous les programmes restent : une chaîne aux centaines de dessins animés courts peut dépasser 30 ko.
+- **Taille** : si une grille dépasse 100 ko, ses résumés sont raccourcis, puis ses champs secondaires retirés (sous-titre, saison,
+  genre, et l'image en dernier). Tous les programmes restent. `images/` n'est jamais réduit. (Jusqu'au 28/12/2026 : 30 ko, et
+  France 2, 3, 4 et 5 perdaient leurs images.)
 - **Langue** : une émission annoncée dans une autre langue que `languages` reste dans la grille, mais pas dans `featured/`.
 - **Pannes** : une source en panne ou un fichier coupé est ignoré. Sous 50 chaînes, la génération échoue et la version
   en ligne reste.

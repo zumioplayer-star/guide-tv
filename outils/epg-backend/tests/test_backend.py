@@ -20,7 +20,7 @@ import build  # noqa: E402
 import cloudflare  # noqa: E402
 from epg.fetch import open_guide  # noqa: E402
 from epg.merge import candidates, merge  # noqa: E402
-from epg.output import channel_json, featured  # noqa: E402
+from epg.output import channel_json, featured, images_json  # noqa: E402
 from epg.text import name_key, normalize_id  # noqa: E402
 from epg.themes import THEME_FILES, Themes  # noqa: E402
 from epg.xmltv import Channel, Programme, parse_time, read, tidy  # noqa: E402
@@ -212,7 +212,7 @@ class Output(unittest.TestCase):
             self.assertEqual([True, False, False], [s["ok"] for s in index["stats"]["sources"]])
             self.assertEqual(NOW, index["generated"])
             tf1 = (dist / "channels" / "tf1.fr.json")
-            self.assertTrue(15 * 1024 <= tf1.stat().st_size <= 30 * 1024, tf1.stat().st_size)
+            self.assertTrue(15 * 1024 <= tf1.stat().st_size <= 100 * 1024, tf1.stat().st_size)
             grid = json.loads(tf1.read_text(encoding="utf-8"))
             self.assertEqual(180, len(grid["programmes"]))
             self.assertEqual(set(f"{t}.json" for t in THEME_FILES), {p.name for p in (dist / "featured").iterdir()})
@@ -249,6 +249,14 @@ class Output(unittest.TestCase):
         ps = [Programme(NOW + i * 60, NOW + (i + 1) * 60, "Titre " * 20, description="x " * 700) for i in range(500)]
         c = type("C", (), dict(id="a", name="A", icon=None, source="s", programmes=ps))()
         self.assertEqual(500, len(json.loads(channel_json(c, NOW, 1000))["programmes"]))
+        # Trop long : le sous-titre cède d'abord, l'image reste ; et le fichier des images a tout
+        c.programmes = [Programme(NOW + i * 60, NOW + (i + 1) * 60, "Titre", subtitle="s" * 90, image="https://img.test/i", categories=("Film",)) for i in range(250)]
+        kept = json.loads(channel_json(c, NOW, 30 * 1024))["programmes"][0]
+        self.assertEqual(("https://img.test/i", "Film", False), (kept["image"], kept["category"], "subtitle" in kept))
+        c.programmes.append(Programme(NOW, NOW + 60, "Sans image ni genre"))
+        images = json.loads(images_json(c))["programmes"]
+        self.assertEqual(250, len(images))
+        self.assertEqual({"start", "stop", "title", "image", "category"}, set(images[0]))
         # Dessins animés : l'image et la catégorie cèdent avant le titre
         ps = [Programme(NOW + i * 60, NOW + (i + 1) * 60, "Épisode", image="https://img.test/" + "x" * 90, categories=("Dessin animé",)) for i in range(400)]
         c.programmes = ps
@@ -263,7 +271,7 @@ class Output(unittest.TestCase):
             cloudflare.address('{"type":"deploy","targets":[]}')
         with tempfile.TemporaryDirectory() as d:
             dist = Path(d)
-            files = {"index.json": b'{"channels":[{"id":"a.fr"}]}', "channels/a.fr.json": b"{}", "featured/sport.json": b"[]"}
+            files = {"index.json": b'{"channels":[{"id":"a.fr"}]}', "channels/a.fr.json": b"{}", "images/a.fr.json": b"{}", "featured/sport.json": b"[]"}
             for name, data in files.items():
                 (dist / name).parent.mkdir(exist_ok=True)
                 (dist / name).write_bytes(data)
