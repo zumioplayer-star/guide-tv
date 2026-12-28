@@ -1,4 +1,4 @@
-# Guide TV centralisé : génère les fichiers JSON et les publie sur GitHub Pages (et Cloudflare Pages si configuré).
+# Guide TV centralisé : génère les fichiers JSON et les publie sur GitHub Pages et, si le secret existe, chez Cloudflare.
 # Mode d'emploi : outils/epg-backend/README.md
 name: Guide TV
 
@@ -20,8 +20,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      pages: ${{ steps.pages.outcome }}
     env:
-      CLOUDFLARE_PROJECT: ${{ vars.CLOUDFLARE_PROJECT }}
+      CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
     defaults:
       run:
         working-directory: outils/epg-backend
@@ -34,22 +36,27 @@ jobs:
         run: python -m unittest discover -s tests
       - name: Génération
         run: python build.py --out dist
-      - name: Cloudflare Pages
-        if: env.CLOUDFLARE_PROJECT != ''
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy outils/epg-backend/dist --project-name=${{ vars.CLOUDFLARE_PROJECT }} --branch=main
       - name: Fichiers pour GitHub Pages
+        id: pages
         if: vars.GITHUB_PAGES != 'non'
         uses: actions/upload-pages-artifact@v4
         with:
           path: outils/epg-backend/dist
+      # Après GitHub Pages : une panne de Cloudflare ne bloque pas l'autre adresse
+      - uses: actions/setup-node@v6
+        if: env.CLOUDFLARE == 'true'
+        with:
+          node-version: "24"
+      - name: Cloudflare
+        if: env.CLOUDFLARE == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python cloudflare.py
 
   deploy:
     needs: build
-    if: vars.GITHUB_PAGES != 'non'
+    if: ${{ !cancelled() && needs.build.outputs.pages == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

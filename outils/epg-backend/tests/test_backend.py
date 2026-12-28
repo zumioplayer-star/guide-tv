@@ -12,10 +12,12 @@ import unittest
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import build  # noqa: E402
+import cloudflare  # noqa: E402
 from epg.fetch import open_guide  # noqa: E402
 from epg.merge import candidates, merge  # noqa: E402
 from epg.output import channel_json, featured  # noqa: E402
@@ -253,6 +255,27 @@ class Output(unittest.TestCase):
         data = channel_json(c, NOW, 30 * 1024)
         self.assertLessEqual(len(data), 30 * 1024)
         self.assertEqual({"start", "stop", "title"}, set(json.loads(data)["programmes"][0]))
+
+    def test_cloudflare_check(self):
+        out = '{"type":"version-upload"}\n\n{"type":"deploy","targets":["https://guide-tv.exemple.workers.dev"]}\n'
+        self.assertEqual("https://guide-tv.exemple.workers.dev", cloudflare.address(out))
+        with self.assertRaises(ValueError):
+            cloudflare.address('{"type":"deploy","targets":[]}')
+        with tempfile.TemporaryDirectory() as d:
+            dist = Path(d)
+            files = {"index.json": b'{"channels":[{"id":"a.fr"}]}', "channels/a.fr.json": b"{}", "featured/sport.json": b"[]"}
+            for name, data in files.items():
+                (dist / name).parent.mkdir(exist_ok=True)
+                (dist / name).write_bytes(data)
+            cors = {"Access-Control-Allow-Origin": "*"}
+            site = lambda url: (200, cors, files[url[4:]]) if url[4:] in files else (404, {}, b"")
+            with patch.object(cloudflare, "ask", site):
+                self.assertIsNone(cloudflare.problem("x:/", dist))
+                (dist / "index.json").write_bytes(b'{"channels":[{"id":"a.fr"}],"generated":2}')
+                self.assertIn("version envoyée", cloudflare.problem("x:/", dist))
+            with patch.object(cloudflare, "ask", lambda url: (200, {}, files.get(url[4:], b""))):
+                (dist / "index.json").write_bytes(files["index.json"])
+                self.assertIn("refusée", cloudflare.problem("x:/", dist))
 
 
 if __name__ == "__main__":

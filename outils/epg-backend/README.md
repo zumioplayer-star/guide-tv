@@ -2,7 +2,7 @@
 
 Télécharge des guides XMLTV publics, garde la meilleure source de chaque chaîne, puis écrit de petits
 fichiers JSON statiques. Les téléviseurs Samsung et LG et l'Apple TV n'ont plus de gros
-fichier XMLTV à lire. L'application Android garde son guide local (`live.db`) et ne lit pas ces fichiers.
+fichier XMLTV à lire. L'application Android garde son guide local (`live.db`) et lit ces fichiers seulement pour les chaînes sans programme.
 
 Python 3.10 ou plus, sans aucune bibliothèque à installer.
 
@@ -67,12 +67,16 @@ le code de l'application reste privé.
 1. Settings › Pages › Source : « GitHub Actions ».
 2. Actions › Guide TV › Run workflow. L'adresse s'affiche à la fin. Ensuite, le guide se refait toutes les 6 heures.
 
-**Cloudflare Pages** (conseillé pour la version publique)
-1. Créez un projet Pages vide, et un jeton d'API avec le droit « Cloudflare Pages : modifier ».
-2. Settings › Secrets and variables › Actions : secrets `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`, variable
-   `CLOUDFLARE_PROJECT` (nom du projet). Variable `GITHUB_PAGES` = `non` pour ne plus publier sur GitHub Pages.
+**Cloudflare** (`cloudflare.py`, `wrangler.jsonc` ; conseillé pour la version publique)
+1. Jeton : https://dash.cloudflare.com/profile/api-tokens › Create Token › modèle « Edit Cloudflare Workers », pour votre
+   seul compte. Il ne sert qu'à publier et ne va jamais dans un fichier du dépôt.
+2. Dépôt › Settings › Secrets and variables › Actions › New repository secret : `CLOUDFLARE_API_TOKEN`. (Si le jeton ouvre
+   plusieurs comptes : aussi `CLOUDFLARE_ACCOUNT_ID`.)
+3. Actions › Guide TV › Run workflow : l'adresse est à la fin de l'étape « Cloudflare », après une vérification.
+4. Quand plus rien ne lit l'ancienne adresse : variable `GITHUB_PAGES` = `non`, pour ne plus publier sur GitHub Pages.
 
-Puis donnez cette adresse à l'application.
+Fichiers statiques : demandes gratuites et illimitées, 20 000 fichiers au plus en offre gratuite. La génération reste faite
+par GitHub Actions. Sans secret, rien ne change : seul GitHub Pages est publié.
 
 ## À savoir
 

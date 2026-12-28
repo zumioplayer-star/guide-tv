@@ -1,0 +1,9 @@
+{
+  // Publication du guide chez Cloudflare : fichiers statiques seulement, aucun code. Demandes gratuites et illimitées ;
+  // 20 000 fichiers au plus en offre gratuite.
+  "name": "guide-tv",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./dist" }
+}
