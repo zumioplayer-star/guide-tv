@@ -58,7 +58,7 @@ Ces sept champs sont toujours présents ; `poster` est l'image du guide.
   `id`, `name`, `priority` et `urls` (adresses essayées dans l'ordre ; XML, gzip, xz ou zip). `"enabled": false` la coupe.
   49 guides d'autres pays sont prêts mais coupés, en attendant l'accord pour les republier. Essai du 26/12/2026 avec tous :
   13 311 chaînes, 1,34 million de programmes, 280 Mo, `index.json` de 3,2 Mo, 2 min 30, 1,4 Go de mémoire
-  (Cloudflare Pages gratuit : 20 000 fichiers au plus).
+  (Cloudflare gratuit : 20 000 fichiers au plus).
 - `themes.json` : mots des genres. À garder identiques à `CategoryWords.kt`.
 
 ## Mise en ligne
@@ -66,22 +66,18 @@ Ces sept champs sont toujours présents ; `poster` est l'image du guide.
 Le plus simple est un dépôt à part, qui contient seulement `outils/epg-backend/` et `.github/workflows/build-epg.yml` :
 le code de l'application reste privé.
 
-**GitHub Pages**
-1. Settings › Pages › Source : « GitHub Actions ».
-2. Actions › Guide TV › Run workflow. L'adresse s'affiche à la fin. Ensuite, le guide se refait toutes les 6 heures.
-
-**Cloudflare** (`cloudflare.py`, `wrangler.jsonc` ; conseillé pour la version publique)
+**Cloudflare** (`cloudflare.py`, `wrangler.jsonc`)
 1. Jeton : https://dash.cloudflare.com/profile/api-tokens › Create Token › modèle « Edit Cloudflare Workers », pour votre
    seul compte. Il ne sert qu'à publier et ne va jamais dans un fichier du dépôt.
 2. Dépôt › Settings › Secrets and variables › Actions › New repository secret : `CLOUDFLARE_API_TOKEN`. (Si le jeton ouvre
    plusieurs comptes : aussi `CLOUDFLARE_ACCOUNT_ID`.)
 3. Actions › Guide TV › Run workflow : l'adresse est à la fin de l'étape « Cloudflare », après une vérification.
-4. Quand plus rien ne lit l'ancienne adresse : variable `GITHUB_PAGES` = `non`, pour ne plus publier sur GitHub Pages.
+   Ensuite, le guide se refait toutes les 6 heures.
 
 Fichiers statiques : demandes gratuites et illimitées, 20 000 fichiers au plus en offre gratuite. La génération reste faite
-par GitHub Actions. Sans secret, rien ne change : seul GitHub Pages est publié.
+par GitHub Actions. Sans le secret, la publication échoue et la version en ligne reste.
 
 ## À savoir
 
-- Avant la publication sur les stores, vérifiez l'accord des guides pour la republication. GitHub Pages n'est pas prévu pour un service commercial.
+- Avant la publication sur les stores, vérifiez l'accord des guides pour la republication.
 - GitHub peut suspendre un workflow programmé après 60 jours sans activité dans un dépôt public : un bouton le réactive.
